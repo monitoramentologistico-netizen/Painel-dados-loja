@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Executivo de Lojas · Kesi/Abbiamo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg-page:#8d929a;
+    --bg-page-2:#797f88;
+    --bg-card:#ffffff;
+    --ink:#1b2130;
+    --ink-soft:#5b6472;
+    --ink-faint:#8991a0;
+    --line:#e2e4e9;
+    --line-soft:#eef0f3;
+    --accent:#0072bc;
+    --accent-soft:#e5f1fa;
+    --accent-ink:#00518a;
+    --brand-red:#e2001a;
+    --brand-red-deep:#a80014;
+    --brand-red-soft:#fde6e8;
+    --ok:#1e8e5a; --ok-soft:#e4f5ec;
+    --warn:#b9790f; --warn-soft:#fbf0da;
+    --crit:#a8291f; --crit-soft:#fae2e0;
+    --info:#4a5568; --info-soft:#eef0f3;
+    --dark:#6d4aff; --dark-soft:#efeaff;
+    --turbo:#0072bc; --turbo-soft:#e5f1fa;
+    --muted:#98a0ab;
+    --radius:14px;
+    --radius-sm:9px;
+    --shadow:0 1px 2px rgba(15,18,26,.07), 0 10px 26px -14px rgba(15,18,26,.28);
+    --shadow-sm:0 1px 2px rgba(15,18,26,.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:linear-gradient(180deg,var(--bg-page) 0%, var(--bg-page-2) 100%);
+    font-family:'Inter',system-ui,sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+  }
+  ::selection{background:var(--accent-soft); color:var(--accent-ink);}
+  h1,h2,h3,h4{font-family:'Manrope',system-ui,sans-serif; margin:0;}
+  button{font-family:inherit;}
+
+  /* ---------- HEADER ---------- */
+  header.topbar{
+    position:sticky; top:0; z-index:40;
+    background:#ffffff;
+    color:var(--ink);
+    padding:12px 26px;
+    display:flex; align-items:center; gap:18px;
+    box-shadow:0 1px 0 rgba(0,0,0,.04), 0 6px 18px -10px rgba(0,0,0,.25);
+    border-bottom:3px solid var(--accent);
+  }
+  .brand{display:flex; align-items:center; gap:12px; flex-shrink:0;}
+  .venancio-logo{
+    display:flex; align-items:center; gap:9px;
+    background:#fff; border:2px solid var(--accent); border-radius:99px;
+    padding:5px 14px 5px 6px;
+  }
+  .venancio-logo .mark{
+    width:28px; height:28px; border-radius:8px; background:var(--brand-red);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .venancio-logo .mark svg{width:17px; height:17px;}
+  .venancio-logo .word{font-family:'Manrope',sans-serif; font-weight:800; font-size:16px; color:var(--brand-red); letter-spacing:.2px;}
+  .brand-text{display:flex; flex-direction:column; line-height:1.2;}
+  .brand-text h1{font-size:13px; font-weight:700; letter-spacing:.2px; color:var(--ink);}
+  .brand-text span{font-size:10.5px; color:var(--ink-faint); font-weight:600; letter-spacing:.4px;}
+  .topbar-search{
+    flex:1; max-width:420px;
+    position:relative;
+  }
+  .topbar-search input{
+    width:100%; background:#f5f6f8; border:1px solid var(--line); color:var(--ink);
+    border-radius:9px; padding:9px 12px 9px 34px; font-size:13.5px; outline:none;
+    transition:border .15s;
+  }
+  .topbar-search input:focus{border-color:var(--brand-red); background:#fff;}
+  .topbar-search input::placeholder{color:var(--ink-faint);}
+  .topbar-search svg{position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; opacity:.45;}
+  .topbar-right{margin-left:auto; display:flex; align-items:center; gap:10px; flex-shrink:0;}
+  .base-status{
+    font-size:11.5px; color:var(--ink-soft); text-align:right; line-height:1.35; display:none;
+  }
+  .base-status b{color:var(--brand-red); font-weight:700;}
+  .btn{
+    border:none; border-radius:9px; padding:9px 14px; font-size:13px; font-weight:600;
+    cursor:pointer; display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+    transition:transform .1s, filter .15s;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--brand-red); color:#fff;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-ghost{background:#fff; color:var(--accent-ink); border:1.5px solid var(--accent);}
+  .btn-ghost:hover{background:var(--accent-soft);}
+  #fileInput{display:none;}
+
+  /* ---------- LAYOUT ---------- */
+  .layout{
+    display:grid; grid-template-columns:308px 1fr; gap:20px;
+    max-width:1500px; margin:0 auto; padding:20px 26px 60px;
+    align-items:start;
+  }
+  @media (max-width:980px){ .layout{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--bg-card); border-radius:var(--radius); box-shadow:var(--shadow);
+    border:1px solid rgba(255,255,255,.5);
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{position:sticky; top:78px; display:flex; flex-direction:column; gap:14px; max-height:calc(100vh - 96px);}
+  .sidebar .card{padding:16px;}
+  .filters-title{font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--ink-faint); font-weight:700; margin-bottom:10px;}
+  .filter-row{display:flex; flex-direction:column; gap:4px; margin-bottom:10px;}
+  .filter-row label{font-size:11.5px; color:var(--ink-soft); font-weight:600;}
+  .filter-row select{
+    width:100%; padding:7px 8px; border-radius:8px; border:1px solid var(--line);
+    font-size:12.8px; color:var(--ink); background:#fbfbfc; outline:none; cursor:pointer;
+  }
+  .filter-row select:focus{border-color:var(--accent);}
+  .clear-filters{
+    width:100%; margin-top:2px; background:none; border:1px dashed var(--line); color:var(--ink-soft);
+    padding:7px; border-radius:8px; font-size:12px; cursor:pointer; font-weight:600;
+  }
+  .clear-filters:hover{border-color:var(--accent); color:var(--accent-ink);}
+
+  .store-list-card{padding:14px 0 8px; display:flex; flex-direction:column; overflow:hidden; flex:1; min-height:260px;}
+  .store-list-head{display:flex; align-items:baseline; justify-content:space-between; padding:0 16px 10px; border-bottom:1px solid var(--line-soft);}
+  .store-list-head h3{font-size:13px;}
+  .store-list-head span{font-size:11.5px; color:var(--ink-faint); font-weight:600;}
+  .store-list{overflow-y:auto; padding:6px 8px; flex:1;}
+  .store-item{
+    display:flex; align-items:center; gap:10px; padding:8px 8px; border-radius:9px; cursor:pointer;
+    border:1px solid transparent; margin-bottom:2px;
+  }
+  .store-item:hover{background:var(--line-soft);}
+  .store-item.active{background:var(--accent-soft); border-color:#cfe0f0;}
+  .store-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0;}
+  .store-item-text{min-width:0;}
+  .store-item-code{font-size:12.8px; font-weight:700; color:var(--ink);}
+  .store-item-sub{font-size:11px; color:var(--ink-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .store-list::-webkit-scrollbar{width:7px;}
+  .store-list::-webkit-scrollbar-thumb{background:#dcdee3; border-radius:6px;}
+
+  /* ---------- MAIN ---------- */
+  .main{display:flex; flex-direction:column; gap:18px; min-width:0;}
+
+  .kpi-strip{display:grid; grid-template-columns:repeat(5,1fr); gap:14px;}
+  @media (max-width:1200px){ .kpi-strip{grid-template-columns:repeat(2,1fr);} }
+  .kpi-card{padding:16px 18px;}
+  .kpi-label{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-faint); font-weight:700;}
+  .kpi-value{font-family:'Manrope'; font-size:26px; font-weight:800; margin-top:6px; color:var(--ink);}
+  .kpi-sub{font-size:11.5px; color:var(--ink-soft); margin-top:3px;}
+
+  .panel-tabs{display:flex; align-items:center; gap:8px;}
+  .crumb{
+    display:none; align-items:center; gap:6px; font-size:13px; color:var(--ink-soft); font-weight:600; cursor:pointer;
+    background:var(--bg-card); border-radius:9px; padding:8px 14px; box-shadow:var(--shadow-sm); width:fit-content;
+  }
+  .crumb.show{display:inline-flex;}
+  .crumb:hover{color:var(--accent-ink);}
+
+  /* Overview grid */
+  .overview-grid{display:grid; grid-template-columns:1.05fr 1fr; gap:18px;}
+  @media (max-width:1200px){ .overview-grid{grid-template-columns:1fr;} }
+  .overview-grid-3{grid-template-columns:1fr 1fr 1fr;}
+  @media (max-width:1280px){ .overview-grid-3{grid-template-columns:1fr 1fr;} }
+  @media (max-width:760px){ .overview-grid-3{grid-template-columns:1fr;} }
+  .chart-card{padding:18px 20px;}
+  .chart-card h3{font-size:14px; margin-bottom:2px;}
+  .chart-card .hint{font-size:11.5px; color:var(--ink-faint); margin-bottom:12px;}
+  .chart-wrap{position:relative; height:230px;}
+
+  .insights-card{padding:18px 20px;}
+  .insights-card h3{font-size:14px; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
+  .insight-list{display:flex; flex-direction:column; gap:9px;}
+  .insight{
+    display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:10px; border-left:3px solid var(--info);
+    background:var(--info-soft); font-size:12.8px; line-height:1.45; color:var(--ink);
+  }
+  .insight b{font-weight:700;}
+  .insight.ok{border-color:var(--ok); background:var(--ok-soft);}
+  .insight.warn{border-color:var(--warn); background:var(--warn-soft);}
+  .insight.crit{border-color:var(--crit); background:var(--crit-soft);}
+  .insight.info{border-color:var(--accent); background:var(--accent-soft);}
+  .insight.dark{border-color:var(--dark); background:var(--dark-soft);}
+  .insight-ico{font-size:15px; flex-shrink:0; line-height:1;}
+
+  .table-card{padding:0; overflow:hidden;}
+  .table-card-head{padding:16px 20px 12px; display:flex; align-items:center; justify-content:space-between;}
+  .table-card-head h3{font-size:14px;}
+  .table-card-head span{font-size:11.5px; color:var(--ink-faint); font-weight:600;}
+  .table-scroll{overflow-x:auto; max-height:480px; overflow-y:auto;}
+  table.store-table{width:100%; border-collapse:collapse; font-size:12.6px;}
+  table.store-table thead th{
+    position:sticky; top:0; background:#f6f7f9; text-align:left; padding:9px 14px; font-size:10.8px;
+    text-transform:uppercase; letter-spacing:.4px; color:var(--ink-faint); border-bottom:1px solid var(--line); font-weight:700;
+  }
+  table.store-table tbody td{padding:9px 14px; border-bottom:1px solid var(--line-soft); white-space:nowrap; color:var(--ink);}
+  table.store-table tbody tr{cursor:pointer;}
+  table.store-table tbody tr:hover{background:#f8f9fb;}
+
+  .badge{
+    display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:99px; font-size:11px; font-weight:700;
+    background:var(--info-soft); color:var(--info); white-space:nowrap;
+  }
+  .badge.ok{background:var(--ok-soft); color:var(--ok);}
+  .badge.warn{background:var(--warn-soft); color:var(--warn);}
+  .badge.crit{background:var(--crit-soft); color:var(--crit);}
+  .badge.accent{background:var(--accent-soft); color:var(--accent-ink);}
+  .badge.dark{background:var(--dark-soft); color:var(--dark);}
+  .badge.turbo{background:var(--turbo-soft); color:var(--turbo);}
+  .dot{width:6px;height:6px;border-radius:50%; background:currentColor; flex-shrink:0;}
+
+  /* Store detail */
+  .store-detail{display:none; flex-direction:column; gap:18px;}
+  .store-detail.show{display:flex;}
+  .store-hero{
+    padding:22px 26px; display:flex; flex-wrap:wrap; align-items:center; gap:18px; justify-content:space-between;
+  }
+  .store-hero-left{display:flex; align-items:center; gap:16px;}
+  .store-hero-icon{
+    width:54px; height:54px; border-radius:13px; background:var(--brand-red-soft); color:var(--brand-red-deep);
+    display:flex; align-items:center; justify-content:center; font-family:'Manrope'; font-weight:800; font-size:16px; flex-shrink:0;
+  }
+  .store-hero-title h2{font-size:20px; font-weight:800;}
+  .store-hero-title p{margin:3px 0 0; font-size:13px; color:var(--ink-soft);}
+  .store-hero-badges{display:flex; flex-wrap:wrap; gap:7px;}
+
+  .detail-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  @media (max-width:1200px){ .detail-grid{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:760px){ .detail-grid{grid-template-columns:1fr;} }
+  .detail-card{padding:17px 19px;}
+  .detail-card h4{
+    font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-faint); font-weight:700;
+    margin-bottom:12px; display:flex; align-items:center; gap:7px;
+  }
+  .kv{display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--line-soft); font-size:13px;}
+  .kv:last-child{border-bottom:none;}
+  .kv .k{color:var(--ink-soft);}
+  .kv .v{font-weight:600; color:var(--ink); text-align:right;}
+  .kv .v.muted{font-weight:500; color:var(--muted); font-style:italic;}
+
+  .store-insights{padding:18px 20px;}
+
+  .empty-state{
+    padding:70px 30px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:14px;
+  }
+  .empty-state svg{width:52px; height:52px; opacity:.28;}
+  .empty-state h3{font-size:16px;}
+  .empty-state p{font-size:13px; color:var(--ink-soft); max-width:380px; line-height:1.5;}
+
+  #appRoot{display:none;}
+  #appRoot.ready{display:block;}
+  #loadingState{
+    max-width:560px; margin:70px auto; text-align:center; color:#fff; padding:0 20px;
+  }
+  #loadingState h2{font-size:19px; margin-bottom:8px;}
+  #loadingState p{font-size:13.5px; color:#d8dbe1; line-height:1.6;}
+  #loadingState .btn{margin-top:18px;}
+  .spinner{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin .8s linear infinite; margin:0 auto 16px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .footnote{max-width:1500px; margin:0 auto; padding:0 26px 30px; font-size:11.5px; color:#e4e6ea; opacity:.75; text-align:center;}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="venancio-logo">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 5l6 13.5L14 10" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14 10l2.2-4.6M14 10l4.6 2" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="word">VENANCIO</div>
+    </div>
+    <div class="brand-text">
+      <h1>Painel de Lojas</h1>
+      <span>OPERAÇÃO DE ENTREGAS</span>
+    </div>
+  </div>
+
+  <div class="topbar-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#8991a0"><circle cx="11" cy="11" r="7" stroke-width="1.8"/><path d="M21 21l-4-4" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <input id="globalSearch" type="text" placeholder="Buscar por loja, bairro ou endereço...">
+  </div>
+
+  <div class="topbar-right">
+    <div class="base-status" id="baseStatus"></div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls">
+    <button class="btn btn-ghost" id="btnAttach" style="color:var(--accent-ink);">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6" stroke-width="1.8" stroke-linecap="round"/><path d="M17 3l4 4-9 9H8v-4l9-9z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Anexar base atualizada
+    </button>
+  </div>
+</header>
+
+<div id="loadingState">
+  <div class="spinner"></div>
+  <h2>Carregando a base de lojas…</h2>
+  <p>Procurando <code>DADOS_LOJA.xlsx</code> na mesma pasta deste painel. Se o arquivo não existir aqui, anexe manualmente para começar.</p>
+  <button class="btn btn-primary" id="btnAttach2">Anexar planilha (.xlsx)</button>
+</div>
+
+<div id="appRoot">
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="card">
+        <div class="filters-title">Filtros</div>
+        <div class="filter-row">
+          <label>Regional</label>
+          <select id="fRegional"><option value="">Todas</option></select>
+        </div>
+        <div class="filter-row">
+          <label>Região</label>
+          <select id="fRegiao"><option value="">Todas</option></select>
+        </div>
+        <div class="filter-row">
+          <label>Cidade</label>
+          <select id="fCidade"><option value="">Todas</option></select>
+        </div>
+        <div class="filter-row">
+          <label>Perfil da loja</label>
+          <select id="fPerfil"><option value="">Todos</option></select>
+        </div>
+        <div class="filter-row">
+          <label>Nível de mix</label>
+          <select id="fNivelMix"><option value="">Todos</option></select>
+        </div>
+        <div class="filter-row">
+          <label>Status automação</label>
+          <select id="fStatus"><option value="">Todos</option></select>
+        </div>
+        <button class="clear-filters" id="btnClearFilters">Limpar filtros</button>
+      </div>
+
+      <div class="card store-list-card">
+        <div class="store-list-head">
+          <h3>Lojas</h3>
+          <span id="storeCountLabel">0 de 0</span>
+        </div>
+        <div class="store-list" id="storeList"></div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="panel-tabs">
+        <div class="crumb" id="backCrumb">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 18l-6-6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Voltar à visão geral
+        </div>
+      </div>
+
+      <div class="kpi-strip" id="kpiStrip"></div>
+
+      <!-- OVERVIEW -->
+      <div id="overviewPanel">
+        <div class="overview-grid overview-grid-3">
+          <div class="card chart-card">
+            <h3>Distribuição de lojas por região</h3>
+            <div class="hint">Contagem de lojas ativas na base por região operacional</div>
+            <div class="chart-wrap"><canvas id="chartRegiao"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <h3>Nível de mix da rede</h3>
+            <div class="hint">Classificação de sortimento (SKUs) por loja</div>
+            <div class="chart-wrap"><canvas id="chartMix"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <h3>Dark Store × Loja padrão</h3>
+            <div class="hint" id="darkStoreHint">Participação (share) de Dark Store na rede</div>
+            <div class="chart-wrap"><canvas id="chartPerfil"></canvas></div>
+          </div>
+        </div>
+
+        <div class="overview-grid" style="margin-top:18px;">
+          <div class="card chart-card">
+            <h3>Automação de despacho</h3>
+            <div class="hint">Lojas com roteirização automática ativa vs. manual</div>
+            <div class="chart-wrap" style="height:190px;"><canvas id="chartAutomacao"></canvas></div>
+          </div>
+          <div class="card insights-card">
+            <h3>💡 Insights da rede</h3>
+            <div class="insight-list" id="networkInsights"></div>
+          </div>
+        </div>
+
+        <div class="card table-card" style="margin-top:18px;">
+          <div class="table-card-head">
+            <h3>Todas as lojas</h3>
+            <span id="tableCountLabel"></span>
+          </div>
+          <div class="table-scroll">
+            <table class="store-table">
+              <thead>
+                <tr>
+                  <th>Loja</th><th>Bairro / Cidade</th><th>Regional</th><th>Região</th>
+                  <th>Dark Store</th><th>Perfil</th><th>Mix</th><th>Status</th><th>Automação</th>
+                </tr>
+              </thead>
+              <tbody id="storeTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- STORE DETAIL -->
+      <div id="storeDetail" class="store-detail"></div>
+    </main>
+  </div>
+</div>
+
+<div class="footnote">Painel gerado a partir da planilha "DADOS LOJA" · Dados apenas no seu navegador — nada é enviado a servidores externos.</div>
+
+<script>
+/* =========================================================
+   MAPEAMENTO DE COLUNAS (posição fixa na aba "DADOS LOJA")
+   ========================================================= */
+const COLS = {
+  loja:0, transpExpressa:1, transpDark:2, nuvemAgilego:3, transpVflash:4, turbo:5,
+  automacaoDespacho:6, automacaoReenvio:7, statusAuto:8, regional:9, mediaDia:10,
+  km:11, endereco:12, bairro:13, regiao:14, cidade:15, corteAtual:16, horarioMotoboy:17,
+  segSexAbre:18, segSexFecha:19, sabAbre:20, sabFecha:21, domAbre:22, domFecha:23,
+  qtEntregadores:24, lojasCompartilhadas:25, motoboyDom:26, compartilhamentoDom:27,
+  lojasDark:28, motoboyFeriado:29, perfilLoja:30, mixSkus:31, nivelMix:32, mixTotal:33
+};
+
+let RAW_ROWS = [];       // linhas cruas (arrays)
+let STORES = [];         // objetos processados
+let FILTERED = [];       // após filtros/busca
+let SELECTED = null;     // loja selecionada
+let CHARTS = {};
+
+/* ---------- Helpers ---------- */
+function clean(v){
+  if(v===undefined || v===null) return null;
+  if(typeof v === 'string'){
+    const t = v.trim();
+    if(t==='' || t==='-' || t==='—' || t.toUpperCase()==='#N/A') return null;
+    return t;
+  }
+  return v;
+}
+function excelSerialToTime(n){
+  const totalMin = Math.round(n*24*60);
+  const h = Math.floor(totalMin/60)%24, m = totalMin%60;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+function formatTime(v){
+  v = clean(v);
+  if(v===null) return '—';
+  if(v instanceof Date){
+    const h = v.getHours(), m = v.getMinutes();
+    return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  }
+  if(typeof v === 'number') return excelSerialToTime(v);
+  if(typeof v === 'string'){
+    const up = v.toUpperCase();
+    if(up==='24H') return '24h';
+    if(up==='FECHADO') return 'Fechado';
+    return v;
+  }
+  return String(v);
+}
+function formatKm(v){
+  v = clean(v);
+  if(v===null) return '—';
+  return String(v).replace(/\s+/g,'').replace('KM',' KM');
+}
+function kmNumber(v){
+  const s = formatKm(v);
+  const n = parseInt(s);
+  return isNaN(n) ? null : n;
+}
+function formatPct(v){
+  v = clean(v);
+  if(v===null || typeof v !== 'number') return '—';
+  return (v*100).toFixed(1).replace('.',',')+'%';
+}
+function esc(s){
+  return String(s===null||s===undefined?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function isEmptyish(v){
+  return v===null || v===undefined || v==='' || v==='—';
+}
+/* Exibe "Não" (em vez de "-" ou "—") para deixar a leitura mais clara */
+function dv(v){
+  return isEmptyish(v) ? 'Não' : esc(v);
+}
+function dispCell(label, v){
+  if(isEmptyish(v)) return `<div class="kv"><span class="k">${esc(label)}</span><span class="v muted">Não</span></div>`;
+  return `<div class="kv"><span class="k">${esc(label)}</span><span class="v">${esc(v)}</span></div>`;
+}
+function normalize(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+function uniqueSorted(arr){
+  return [...new Set(arr.filter(v=>v!==null && v!==undefined && v!==''))].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR'));
+}
+
+/* ---------- Processamento da planilha ---------- */
+function buildStore(row, idx){
+  const g = (key) => clean(row[COLS[key]]);
+  return {
+    _idx: idx,
+    loja: g('loja') || ('Loja '+(idx+1)),
+    transpExpressa: g('transpExpressa'),
+    transpDark: g('transpDark'),
+    nuvemAgilego: g('nuvemAgilego'),
+    transpVflash: g('transpVflash'),
+    turbo: g('turbo'),
+    automacaoDespacho: g('automacaoDespacho'),
+    automacaoReenvio: g('automacaoReenvio'),
+    statusAuto: g('statusAuto'),
+    regional: g('regional'),
+    mediaDia: g('mediaDia'),
+    km: formatKm(row[COLS.km]),
+    kmNum: kmNumber(row[COLS.km]),
+    endereco: g('endereco'),
+    bairro: g('bairro'),
+    regiao: g('regiao'),
+    cidade: g('cidade'),
+    corteAtual: formatTime(row[COLS.corteAtual]),
+    horarioMotoboy: g('horarioMotoboy'),
+    segSex: formatTime(row[COLS.segSexAbre])+' – '+formatTime(row[COLS.segSexFecha]),
+    segSexRaw: [row[COLS.segSexAbre], row[COLS.segSexFecha]],
+    sab: formatTime(row[COLS.sabAbre])+' – '+formatTime(row[COLS.sabFecha]),
+    dom: formatTime(row[COLS.domAbre])+' – '+formatTime(row[COLS.domFecha]),
+    domRaw: [row[COLS.domAbre], row[COLS.domFecha]],
+    qtEntregadores: typeof row[COLS.qtEntregadores]==='number' ? row[COLS.qtEntregadores] : (clean(row[COLS.qtEntregadores])||0),
+    lojasCompartilhadas: g('lojasCompartilhadas'),
+    motoboyDom: g('motoboyDom'),
+    compartilhamentoDom: g('compartilhamentoDom'),
+    lojasDark: g('lojasDark'),
+    motoboyFeriado: g('motoboyFeriado'),
+    perfilLoja: g('perfilLoja'),
+    mixSkus: typeof row[COLS.mixSkus]==='number' ? row[COLS.mixSkus] : clean(row[COLS.mixSkus]),
+    nivelMix: g('nivelMix'),
+    mixTotal: typeof row[COLS.mixTotal]==='number' ? row[COLS.mixTotal] : null
+  };
+}
+
+function loadFromRows(rows, sourceLabel){
+  RAW_ROWS = rows.slice(1).filter(r => r && clean(r[0]));
+  STORES = RAW_ROWS.map((r,i)=>buildStore(r,i));
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('appRoot').classList.add('ready');
+  const status = document.getElementById('baseStatus');
+  status.style.display = 'block';
+  const now = new Date();
+  status.innerHTML = '<b>'+STORES.length+' lojas carregadas</b><br>'+esc(sourceLabel)+' · '+now.toLocaleString('pt-BR');
+  populateFilterOptions();
+  applyFilters();
+  renderOverview();
+  showOverview();
+}
+
+function parseWorkbook(data, sourceLabel){
+  const wb = XLSX.read(data, {type:'array', cellDates:true});
+  let sheetName = wb.SheetNames.find(n => normalize(n).includes('dados') && normalize(n).includes('loja'));
+  if(!sheetName) sheetName = wb.SheetNames[0];
+  const ws = wb.Sheets[sheetName];
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:null, raw:true});
+  loadFromRows(rows, sourceLabel);
+}
+
+/* Tenta carregar automaticamente a base padrão do repositório */
+function tryAutoLoad(){
+  fetch('DADOS_LOJA.xlsx').then(r=>{
+    if(!r.ok) throw new Error('not found');
+    return r.arrayBuffer();
+  }).then(buf=>{
+    parseWorkbook(new Uint8Array(buf), 'DADOS_LOJA.xlsx (repositório)');
+  }).catch(()=>{
+    // sem base padrão disponível — aguarda upload manual
+  });
+}
+
+document.getElementById('fileInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt){
+    parseWorkbook(new Uint8Array(evt.target.result), file.name+' (anexado manualmente)');
+  };
+  reader.readAsArrayBuffer(file);
+});
+document.getElementById('btnAttach').addEventListener('click', ()=>document.getElementById('fileInput').click());
+document.getElementById('btnAttach2').addEventListener('click', ()=>document.getElementById('fileInput').click());
+
+/* ---------- Filtros ---------- */
+function populateFilterOptions(){
+  const sets = {
+    fRegional: uniqueSorted(STORES.map(s=>s.regional)),
+    fRegiao: uniqueSorted(STORES.map(s=>s.regiao)),
+    fCidade: uniqueSorted(STORES.map(s=>s.cidade)),
+    fPerfil: uniqueSorted(STORES.map(s=>s.perfilLoja)),
+    fNivelMix: uniqueSorted(STORES.map(s=>s.nivelMix)),
+    fStatus: uniqueSorted(STORES.map(s=>s.statusAuto))
+  };
+  Object.entries(sets).forEach(([id, vals])=>{
+    const sel = document.getElementById(id);
+    const current = sel.value;
+    sel.querySelectorAll('option:not(:first-child)').forEach(o=>o.remove());
+    vals.forEach(v=>{
+      const opt = document.createElement('option');
+      opt.value = v; opt.textContent = v;
+      sel.appendChild(opt);
+    });
+    sel.value = current && vals.includes(current) ? current : '';
+  });
+}
+
+['fRegional','fRegiao','fCidade','fPerfil','fNivelMix','fStatus'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', ()=>{ applyFilters(); });
+});
+document.getElementById('globalSearch').addEventListener('input', ()=>{ applyFilters(); });
+document.getElementById('btnClearFilters').addEventListener('click', ()=>{
+  ['fRegional','fRegiao','fCidade','fPerfil','fNivelMix','fStatus'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('globalSearch').value='';
+  applyFilters();
+});
+
+function applyFilters(){
+  const q = normalize(document.getElementById('globalSearch').value);
+  const fR = document.getElementById('fRegional').value;
+  const fRg = document.getElementById('fRegiao').value;
+  const fC = document.getElementById('fCidade').value;
+  const fP = document.getElementById('fPerfil').value;
+  const fM = document.getElementById('fNivelMix').value;
+  const fS = document.getElementById('fStatus').value;
+
+  FILTERED = STORES.filter(s=>{
+    if(fR && s.regional!==fR) return false;
+    if(fRg && s.regiao!==fRg) return false;
+    if(fC && s.cidade!==fC) return false;
+    if(fP && s.perfilLoja!==fP) return false;
+    if(fM && s.nivelMix!==fM) return false;
+    if(fS && s.statusAuto!==fS) return false;
+    if(q){
+      const hay = normalize([s.loja,s.endereco,s.bairro,s.cidade].join(' '));
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  FILTERED.sort((a,b)=> String(a.loja).localeCompare(String(b.loja),'pt-BR',{numeric:true}));
+  renderStoreList();
+  renderTable();
+}
+
+/* ---------- Badges de status ---------- */
+function statusBadge(s){
+  if(!s.statusAuto) return '<span class="badge">Sem status</span>';
+  const up = normalize(s.statusAuto);
+  if(up==='ativo') return '<span class="badge ok"><span class="dot"></span>Ativo</span>';
+  return '<span class="badge crit"><span class="dot"></span>'+esc(s.statusAuto)+'</span>';
+}
+function mixBadge(s){
+  if(!s.nivelMix) return '<span class="badge">—</span>';
+  const up = normalize(s.nivelMix);
+  if(up==='alto') return '<span class="badge ok">Alto</span>';
+  if(up==='medio') return '<span class="badge warn">Médio</span>';
+  if(up==='baixo') return '<span class="badge crit">Baixo</span>';
+  return '<span class="badge">'+esc(s.nivelMix)+'</span>';
+}
+function darkStoreBadge(s){
+  if(normalize(s.lojasDark)==='dark store') return '<span class="badge dark">Dark Store</span>';
+  return '<span class="badge">Loja física</span>';
+}
+function perfilBadge(s){
+  if(!s.perfilLoja) return '<span class="badge">Não</span>';
+  return '<span class="badge accent">'+esc(s.perfilLoja)+'</span>';
+}
+function automacaoBadge(s){
+  if(!s.automacaoDespacho) return '<span class="badge">—</span>';
+  const up = normalize(s.automacaoDespacho);
+  if(up==='sim') return '<span class="badge ok">Automática</span>';
+  if(up==='nao') return '<span class="badge warn">Manual</span>';
+  return '<span class="badge">'+esc(s.automacaoDespacho)+'</span>';
+}
+function dotColor(s){
+  const up = normalize(s.statusAuto);
+  if(up==='ativo') return 'var(--ok)';
+  if(!s.statusAuto) return 'var(--ink-faint)';
+  return 'var(--crit)';
+}
+
+/* ---------- Sidebar: lista de lojas ---------- */
+function renderStoreList(){
+  const el = document.getElementById('storeList');
+  document.getElementById('storeCountLabel').textContent = FILTERED.length+' de '+STORES.length;
+  if(FILTERED.length===0){
+    el.innerHTML = '<div style="padding:20px 10px; font-size:12.5px; color:var(--ink-faint); text-align:center;">Nenhuma loja encontrada com os filtros atuais.</div>';
+    return;
+  }
+  el.innerHTML = FILTERED.map(s=>`
+    <div class="store-item ${SELECTED && SELECTED.loja===s.loja ? 'active':''}" data-loja="${esc(s.loja)}">
+      <span class="store-dot" style="background:${dotColor(s)}"></span>
+      <div class="store-item-text">
+        <div class="store-item-code">${esc(s.loja)}</div>
+        <div class="store-item-sub">${dv(s.bairro)} · ${dv(s.cidade)}</div>
+      </div>
+    </div>
+  `).join('');
+  el.querySelectorAll('.store-item').forEach(it=>{
+    it.addEventListener('click', ()=>{
+      const loja = it.getAttribute('data-loja');
+      selectStore(STORES.find(s=>s.loja===loja));
+    });
+  });
+}
+
+/* ---------- Tabela geral ---------- */
+function renderTable(){
+  const body = document.getElementById('storeTableBody');
+  document.getElementById('tableCountLabel').textContent = FILTERED.length+' lojas';
+  body.innerHTML = FILTERED.map(s=>`
+    <tr data-loja="${esc(s.loja)}">
+      <td><b>${esc(s.loja)}</b></td>
+      <td>${dv(s.bairro)} · ${dv(s.cidade)}</td>
+      <td>${dv(s.regional)}</td>
+      <td>${dv(s.regiao)}</td>
+      <td>${darkStoreBadge(s)}</td>
+      <td>${perfilBadge(s)}</td>
+      <td>${mixBadge(s)}</td>
+      <td>${statusBadge(s)}</td>
+      <td>${automacaoBadge(s)}</td>
+    </tr>
+  `).join('');
+  body.querySelectorAll('tr').forEach(tr=>{
+    tr.addEventListener('click', ()=>{
+      const loja = tr.getAttribute('data-loja');
+      selectStore(STORES.find(s=>s.loja===loja));
+    });
+  });
+}
+
+/* ---------- KPIs ---------- */
+function renderKpis(){
+  const total = STORES.length;
+  const ativas = STORES.filter(s=>normalize(s.statusAuto)==='ativo').length;
+  const dark = STORES.filter(s=>normalize(s.lojasDark)==='dark store').length;
+  const automatizadas = STORES.filter(s=>normalize(s.automacaoDespacho)==='sim').length;
+  const semEntregador = STORES.filter(s=>Number(s.qtEntregadores)===0).length;
+  const mixAlto = STORES.filter(s=>normalize(s.nivelMix)==='alto').length;
+
+  const kpis = [
+    {label:'Total de lojas', value: total, sub: uniqueSorted(STORES.map(s=>s.cidade)).length+' cidades'},
+    {label:'Automação ativa', value: ativas+' / '+total, sub: Math.round(ativas/total*100)+'% da rede'},
+    {label:'Dark Store', value: dark, sub: 'Share de '+Math.round(dark/total*100)+'% da rede'},
+    {label:'Despacho automático', value: automatizadas, sub: Math.round(automatizadas/total*100)+'% das lojas'},
+    {label:'Mix alto', value: mixAlto, sub: semEntregador>0 ? semEntregador+' loja(s) sem entregador' : 'Todas c/ entregador'}
+  ];
+  document.getElementById('kpiStrip').innerHTML = kpis.map(k=>`
+    <div class="card kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>
+  `).join('');
+}
+
+/* ---------- Gráficos ---------- */
+function destroyCharts(){ Object.values(CHARTS).forEach(c=>c && c.destroy()); CHARTS = {}; }
+
+function renderCharts(){
+  destroyCharts();
+  const palette = ['#e2001a','#0072bc','#6d4aff','#1e8e5a','#b9790f','#5b6472','#8991a0','#a8291f','#c98a1d','#4a5568'];
+
+  // Região
+  const regCounts = {};
+  STORES.forEach(s=>{ const k = s.regiao||'—'; regCounts[k]=(regCounts[k]||0)+1; });
+  const regEntries = Object.entries(regCounts).sort((a,b)=>b[1]-a[1]);
+  CHARTS.regiao = new Chart(document.getElementById('chartRegiao'), {
+    type:'doughnut',
+    data:{ labels: regEntries.map(e=>e[0]), datasets:[{ data: regEntries.map(e=>e[1]), backgroundColor: palette, borderWidth:2, borderColor:'#fff' }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{ boxWidth:10, font:{size:11}, color:'#5b6472' } } }, cutout:'62%' }
+  });
+
+  // Mix
+  const mixCounts = {Alto:0, Médio:0, Baixo:0};
+  STORES.forEach(s=>{
+    const up = normalize(s.nivelMix);
+    if(up==='alto') mixCounts.Alto++;
+    else if(up==='medio') mixCounts['Médio']++;
+    else if(up==='baixo') mixCounts.Baixo++;
+  });
+  CHARTS.mix = new Chart(document.getElementById('chartMix'), {
+    type:'doughnut',
+    data:{ labels:['Alto','Médio','Baixo'], datasets:[{ data:[mixCounts.Alto, mixCounts['Médio'], mixCounts.Baixo], backgroundColor:['#1e8e5a','#b9790f','#a8291f'], borderWidth:2, borderColor:'#fff' }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{ boxWidth:10, font:{size:11}, color:'#5b6472' } } }, cutout:'62%' }
+  });
+
+  // Dark Store x Loja padrão (share)
+  const darkCount = STORES.filter(s=>normalize(s.lojasDark)==='dark store').length;
+  const padraoCount = STORES.length - darkCount;
+  const darkShare = STORES.length ? Math.round(darkCount/STORES.length*100) : 0;
+  document.getElementById('darkStoreHint').textContent = `${darkCount} lojas · ${darkShare}% de share na rede`;
+  CHARTS.perfil = new Chart(document.getElementById('chartPerfil'), {
+    type:'doughnut',
+    data:{ labels:['Dark Store','Loja padrão'], datasets:[{ data:[darkCount, padraoCount], backgroundColor:['#6d4aff','#0072bc'], borderWidth:2, borderColor:'#fff' }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{ boxWidth:10, font:{size:11}, color:'#5b6472' } } }, cutout:'62%' }
+  });
+
+  // Automação
+  const autoCounts = {'Automática':0, 'Manual':0, 'Não informado':0};
+  STORES.forEach(s=>{
+    const up = normalize(s.automacaoDespacho);
+    if(up==='sim') autoCounts['Automática']++;
+    else if(up==='nao') autoCounts['Manual']++;
+    else autoCounts['Não informado']++;
+  });
+  CHARTS.automacao = new Chart(document.getElementById('chartAutomacao'), {
+    type:'bar',
+    data:{ labels:Object.keys(autoCounts), datasets:[{ data:Object.values(autoCounts), backgroundColor:['#1e8e5a','#b9790f','#8991a0'], borderRadius:6, maxBarThickness:46 }] },
+    options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{legend:{display:false}}, scales:{ x:{ grid:{color:'#eef0f3'}, ticks:{color:'#5b6472', font:{size:11}} }, y:{ grid:{display:false}, ticks:{color:'#1b2130', font:{size:12,weight:600}} } } }
+  });
+}
+
+/* ---------- Insights de rede ---------- */
+function renderNetworkInsights(){
+  const total = STORES.length;
+  const ativas = STORES.filter(s=>normalize(s.statusAuto)==='ativo').length;
+  const inativas = total-ativas;
+  const dark = STORES.filter(s=>normalize(s.lojasDark)==='dark store').length;
+  const manual = STORES.filter(s=>normalize(s.automacaoDespacho)==='nao').length;
+  const turboAtivo = STORES.filter(s=>normalize(s.turbo)==='ativo').length;
+  const h24 = STORES.filter(s=>String(s.segSexRaw[0]||'').toString().toUpperCase()==='24H' || String(s.segSexRaw[1]||'').toString().toUpperCase()==='24H').length;
+  const fechadoDom = STORES.filter(s=>String(s.domRaw[0]||'').toString().toUpperCase()==='FECHADO').length;
+  const semEntregador = STORES.filter(s=>Number(s.qtEntregadores)===0);
+  const regCounts = {};
+  STORES.forEach(s=>{ const k=s.regional||'—'; regCounts[k]=(regCounts[k]||0)+1; });
+  const topRegional = Object.entries(regCounts).sort((a,b)=>b[1]-a[1])[0];
+  const mixAlto = STORES.filter(s=>normalize(s.nivelMix)==='alto').length;
+  const compartilhadas = STORES.filter(s=>s.lojasCompartilhadas).length;
+
+  const insights = [];
+  insights.push({type:'ok', ico:'✅', html:`<b>${ativas} de ${total} lojas (${Math.round(ativas/total*100)}%)</b> estão com automação ativa no status geral.`});
+  if(inativas>0) insights.push({type:'crit', ico:'⚠️', html:`<b>${inativas} loja(s)</b> não estão com status "Ativo" — recomenda-se checagem prioritária.`});
+  if(semEntregador.length>0) insights.push({type:'crit', ico:'🚫', html:`<b>${semEntregador.length} loja(s)</b> aparecem sem entregador cadastrado (Qt. Entregadores = 0): ${semEntregador.slice(0,6).map(s=>s.loja).join(', ')}${semEntregador.length>6?'…':''}.`});
+  insights.push({type:'dark', ico:'🌑', html:`<b>${dark} lojas</b> operam como Dark Store — share de <b>${Math.round(dark/total*100)}%</b> da rede, sem atendimento presencial ao público.`});
+  if(manual>0) insights.push({type:'warn', ico:'🛠️', html:`<b>${manual} lojas (${Math.round(manual/total*100)}%)</b> ainda despacham pedidos manualmente, sem automação de roteirização.`});
+  if(turboAtivo>0) insights.push({type:'info', ico:'⚡', html:`<b>${turboAtivo} lojas</b> têm o Turbo R$3,90 ativo como opção adicional de entrega.`});
+  if(h24>0) insights.push({type:'info', ico:'🕐', html:`<b>${h24} loja(s)</b> operam em janela 24h em algum dia da semana.`});
+  if(fechadoDom>0) insights.push({type:'warn', ico:'📅', html:`<b>${fechadoDom} lojas</b> permanecem fechadas aos domingos, o que pode limitar a cobertura nesse dia.`});
+  insights.push({type:'ok', ico:'📦', html:`<b>${mixAlto} lojas</b> estão classificadas com nível de mix Alto, concentrando maior variedade de SKUs.`});
+  if(topRegional) insights.push({type:'info', ico:'🧭', html:`O regional <b>${esc(topRegional[0])}</b> é responsável pelo maior número de lojas (${topRegional[1]}).`});
+  if(compartilhadas>0) insights.push({type:'info', ico:'🔗', html:`<b>${compartilhadas} lojas</b> compartilham motoboys com outras unidades, o que pode indicar dependência operacional cruzada.`});
+
+  document.getElementById('networkInsights').innerHTML = insights.map(i=>`
+    <div class="insight ${i.type}"><span class="insight-ico">${i.ico}</span><span>${i.html}</span></div>
+  `).join('');
+}
+
+/* ---------- Insights por loja ---------- */
+function storeInsights(s){
+  const insights = [];
+  if(normalize(s.statusAuto)==='ativo') insights.push({type:'ok', ico:'✅', html:'Automação com status <b>Ativo</b>.'});
+  else insights.push({type:'crit', ico:'⚠️', html:`Status de automação <b>${esc(s.statusAuto||'não informado')}</b> — fora do padrão da rede.`});
+
+  if(normalize(s.lojasDark)==='dark store') insights.push({type:'dark', ico:'🌑', html:'Loja opera no formato <b>Dark Store</b> (sem atendimento presencial).'});
+
+  if(normalize(s.nivelMix)==='alto') insights.push({type:'ok', ico:'📦', html:'Nível de mix <b>Alto</b> — sortimento acima da média da rede.'});
+  else if(normalize(s.nivelMix)==='baixo') insights.push({type:'warn', ico:'📉', html:'Nível de mix <b>Baixo</b> — sortimento reduzido em relação à rede.'});
+
+  if(normalize(s.automacaoDespacho)==='nao') insights.push({type:'warn', ico:'🛠️', html:'Despacho ainda <b>manual</b>, sem automação de roteirização.'});
+  else if(normalize(s.automacaoDespacho)==='sim') insights.push({type:'ok', ico:'🤖', html:'Despacho <b>automatizado</b>.'});
+
+  if(normalize(s.turbo)==='ativo') insights.push({type:'info', ico:'⚡', html:'Opção <b>Turbo R$3,90</b> ativa para o cliente final.'});
+
+  if(String(s.segSexRaw[0]||'').toUpperCase()==='24H') insights.push({type:'info', ico:'🕐', html:'Funcionamento <b>24 horas</b> de segunda a sexta.'});
+  if(String(s.domRaw[0]||'').toUpperCase()==='FECHADO') insights.push({type:'warn', ico:'📅', html:'Loja <b>fechada aos domingos</b>.'});
+
+  if(Number(s.qtEntregadores)===0) insights.push({type:'crit', ico:'🚫', html:'Sem entregador cadastrado (<b>Qt. Entregadores = 0</b>) — risco operacional.'});
+  else if(Number(s.qtEntregadores)>=2) insights.push({type:'info', ico:'👥', html:`Conta com <b>${s.qtEntregadores} entregadores</b> dedicados.`});
+
+  if(s.lojasCompartilhadas) insights.push({type:'info', ico:'🔗', html:`Compartilha motoboy com: <b>${esc(s.lojasCompartilhadas)}</b>.`});
+
+  if(typeof s.mixTotal === 'number'){
+    const rankedByMix = [...STORES].filter(x=>typeof x.mixTotal==='number').sort((a,b)=>b.mixTotal-a.mixTotal);
+    const pos = rankedByMix.findIndex(x=>x.loja===s.loja);
+    if(pos>=0 && pos < Math.max(1, Math.round(rankedByMix.length*0.1))) insights.push({type:'ok', ico:'🏆', html:'Uma das lojas com <b>maior participação no mix</b> de toda a rede (top 10%).'});
+  }
+  if(s.kmNum!==null && s.kmNum>=15) insights.push({type:'warn', ico:'🗺️', html:`Raio de entrega ampliado: <b>${esc(s.km)}</b>.`});
+
+  return insights;
+}
+
+/* ---------- Detalhe da loja ---------- */
+function selectStore(store){
+  if(!store) return;
+  SELECTED = store;
+  renderStoreList();
+  showDetail();
+  const insights = storeInsights(store);
+
+  const groups = [
+    { title:'Identificação', icon:'📍', rows:[
+      ['Endereço', store.endereco],
+      ['Bairro', store.bairro],
+      ['Região', store.regiao],
+      ['Cidade', store.cidade],
+      ['Regional responsável', store.regional],
+    ]},
+    { title:'Transportadoras & automação', icon:'🚚', rows:[
+      ['Transp. Expressa', store.transpExpressa],
+      ['Transp. Dark Store', store.transpDark],
+      ['Nuvem AgileGo', store.nuvemAgilego],
+      ['Transp. VFlash', store.transpVflash],
+      ['Turbo R$3,90', store.turbo||'Não'],
+      ['Automação despacho', store.automacaoDespacho],
+      ['Automação reenvio', store.automacaoReenvio],
+      ['Status automação', store.statusAuto],
+    ]},
+    { title:'Horários de operação', icon:'🕐', rows:[
+      ['Corte atual', store.corteAtual==='—' ? null : store.corteAtual],
+      ['Horário motoboy', store.horarioMotoboy],
+      ['Segunda a sexta', store.segSex],
+      ['Sábado', store.sab],
+      ['Domingo', store.dom],
+      ['Motoboy feriado', store.motoboyFeriado],
+    ]},
+    { title:'Equipe & compartilhamento', icon:'👥', rows:[
+      ['Qt. entregadores', store.qtEntregadores],
+      ['Lojas compartilhadas', store.lojasCompartilhadas],
+      ['Motoboy domingo', store.motoboyDom],
+      ['Compartilhamento domingo', store.compartilhamentoDom],
+      ['Formato (Dark Store)', normalize(store.lojasDark)==='dark store' ? 'Dark Store' : 'Loja física'],
+    ]},
+    { title:'Perfil & mix', icon:'📦', rows:[
+      ['Perfil da loja', store.perfilLoja],
+      ['Nível de mix', store.nivelMix],
+      ['Mix (SKUs)', store.mixSkus],
+      ['Participação no mix da rede', formatPct(store.mixTotal)==='—' ? null : formatPct(store.mixTotal)],
+      ['Raio de entrega (KM)', store.km==='—' ? null : store.km],
+      ['Média/dia (Expressa)', typeof store.mediaDia==='number' ? store.mediaDia.toFixed(1) : store.mediaDia],
+    ]},
+  ];
+
+  const detailEl = document.getElementById('storeDetail');
+  detailEl.innerHTML = `
+    <div class="card store-hero">
+      <div class="store-hero-left">
+        <div class="store-hero-icon">${esc(String(store.loja).replace(/[^0-9A-Za-z]/g,'').slice(0,3))}</div>
+        <div class="store-hero-title">
+          <h2>${esc(store.loja)}</h2>
+          <p>${dv(store.endereco)} · ${dv(store.bairro)}, ${dv(store.cidade)}</p>
+        </div>
+      </div>
+      <div class="store-hero-badges">
+        ${statusBadge(store)} ${darkStoreBadge(store)} ${perfilBadge(store)} ${mixBadge(store)} ${automacaoBadge(store)}
+      </div>
+    </div>
+
+    <div class="card store-insights">
+      <h3 style="font-size:14px; margin-bottom:12px;">💡 Insights desta loja</h3>
+      <div class="insight-list">
+        ${insights.map(i=>`<div class="insight ${i.type}"><span class="insight-ico">${i.ico}</span><span>${i.html}</span></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      ${groups.map(g=>`
+        <div class="card detail-card">
+          <h4>${g.icon} ${g.title}</h4>
+          ${g.rows.map(r=>dispCell(r[0], r[1])).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function showDetail(){
+  document.getElementById('overviewPanel').style.display = 'none';
+  document.getElementById('storeDetail').classList.add('show');
+  document.getElementById('backCrumb').classList.add('show');
+}
+function showOverview(){
+  SELECTED = null;
+  document.getElementById('overviewPanel').style.display = 'block';
+  document.getElementById('storeDetail').classList.remove('show');
+  document.getElementById('backCrumb').classList.remove('show');
+  renderStoreList();
+}
+document.getElementById('backCrumb').addEventListener('click', showOverview);
+
+function renderOverview(){
+  renderKpis();
+  renderCharts();
+  renderNetworkInsights();
+}
+
+/* ---------- Boot ---------- */
+tryAutoLoad();
+</script>
+</body>
+</html>
